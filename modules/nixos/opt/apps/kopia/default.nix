@@ -27,7 +27,7 @@ in
     environment = {
       systemPackages = with pkgs; [
         kopia
-        kopia-ui
+        nerv.kopia-web # browser-based kopia UI without Electron
         rclone
       ];
       sessionVariables.KOPIA_USE_KEYRING = "true";
