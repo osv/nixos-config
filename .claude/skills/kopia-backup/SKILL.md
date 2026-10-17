@@ -48,8 +48,9 @@ kopia → rclone remote "gdrive" → Google Drive kopia/shared
 
 - Repository: rclone backend, remote path `gdrive:kopia/shared`, config at
   `~/.config/kopia/repository.config`.
-- Snapshot sources (per `user@hostname:/path`): `~/Documents`, `~/work/kayzen`.
-  Check actual sources with `kopia snapshot list` — they differ per host.
+- Snapshot sources (per `user@hostname:/path`): `~/Documents`, `~/work/kayzen`,
+  `~/work/other/kayzen`. Check actual sources with `kopia snapshot list` —
+  they differ per host.
 - Maintenance owner: `krypton`. Full maintenance runs only there.
 - Retention (global policy): 10 latest / 7 daily / 4 weekly / 12 monthly / 48 hourly.
 - Snapshots are **manual by design** — there is no timer. If the newest
@@ -96,6 +97,62 @@ kopia maintenance info       # next maintenance window
   Other hosts must not run it concurrently.
 - Periodically test-restore a small snapshot into a separate directory
   (see Restore in the README) — do not wait for an emergency.
+
+## Estimating size before the first snapshot of a new source
+
+Do this BEFORE the first `snapshot create`: the first snapshot defines what
+gets uploaded, and undoing a bad first snapshot requires `snapshot delete`
+plus maintenance to reclaim space.
+
+Order matters:
+
+1. **Policy first, estimate second.** `kopia snapshot estimate` takes no
+   ignore flags — it applies the source policy. Without a policy it counts
+   everything. So: `kopia policy set <path> --add-ignore 'rule' ...` (repeat
+   the flag per rule; quote globs like `'.direnv*'`), confirm with
+   `kopia policy show`, then estimate. Policy set is a repository change —
+   user confirmation required (see Operating constraints).
+2. `kopia snapshot estimate <path>` is **read-only** (no blobs, no snapshot
+   entry). On kopia 0.23.1 it prints logical sizes per size-bucket only — no
+   dedup split, and "upload time" assumes the full size.
+3. Cross-check raw sizes with find/du mirroring the ignore patterns, e.g.:
+   ```bash
+   find <path> \( -type d \( -name node_modules -o -name .angular ... \) -prune \) \
+     -o -type f -printf '%s\n' | awk '{s+=$1} END {print s}'
+   ```
+   Ignore rules without a slash match basenames at any depth (gitignore-like).
+   For dedup potential, check whether the big files already exist in another
+   snapshotted tree (e.g. is the same `.git` pack present in the old checkout?).
+4. Compression reality: already-compressed data does not shrink —
+   `.git/objects/pack/*.pack` (zlib inside), archives, media. A 430 MB pack
+   costs ~430 MB in the repo regardless of zstd. Source code reaches ~3–5x
+   with the global zstd-better-compression. Rough forecast:
+   `incompressible_raw + compressible_raw / 3`.
+5. Measure the actual footprint: capture `kopia blob stats` before and after
+   the snapshot; the delta is the real repo growth. Note `blob stats` lists
+   every blob over rclone — takes minutes; run in background or with a long
+   timeout.
+
+## Monitoring a running `snapshot create`
+
+Console output is buffered when piped (non-TTY) — read the DEBUG log
+instead: `~/.cache/kopia/cli-logs/kopia-*-snapshot-create.*.log` (aliased by
+`latest.log` while it runs).
+
+- Reading phase: `/proc/<kopia-pid>/io` `read_bytes` vs known source size.
+- Upload phase: `grep PutBlob <log> | tail` — pack uploads are ~20 MB blobs;
+  sum `"length":` fields with awk for uploaded bytes so far.
+- Successful-end signature: epoch/index activity (`PutBlob` of `xn0_*` /
+  `xw*` blobs, `ListBlobs` of `xn`/`xw` prefixes), then **`DeleteBlob` of the
+  process's own session blob** (its `-s...` suffix matches the session in
+  every pack blobID). The snapshot appears in `kopia snapshot list` only
+  after that — a UI will not show it earlier either.
+- Google Drive throttles after bulk uploads: expect 7–9 s for tiny ops and
+  silent gaps of 10–25 minutes with zero log lines (rclone retries
+  internally). Do not kill the process over a gap; on a big first upload the
+  tail phase can take tens of minutes. Only a gap of ~30+ minutes with no
+  log activity at all justifies killing and re-running — it is safe, dedup
+  reuses uploaded chunks and the retry uploads only the remainder.
 
 ## Common problems → fixes
 
@@ -150,6 +207,25 @@ browser. Notes:
   them (Firefox autologs in).
 - The self-signed certificate is stable (fixed port + persistent cert in
   `~/.cache/kopia-web`) — accept the browser exception once, forever.
+
+### Snapshot/policy from CLI not visible in kopia-web UI
+
+`kopia server --ui` (kopia-web) is a separate process with its own cached
+view of sources; snapshots created by CLI processes appear only after its
+refresh cycle (epoch refresh runs ~every 20 min). Check the server log's
+last-write time — `ls -lat ~/.cache/kopia/cli-logs/*server-start*` — entries
+created after that moment (verify with `kopia snapshot list`) are invisible
+to the UI until it re-syncs.
+
+Fix, in order: hard-reload the page (Ctrl+Shift+R) → wait a refresh cycle →
+restart kopia-web (user runs it; also the reliable fix):
+
+```bash
+pkill -f 'kopia server start --ui' && sleep 2 && kopia-web
+```
+
+A policy created before the server's last sync shows up while a newer
+snapshot does not — that mismatch means the stale-cache case, not data loss.
 
 ### rclone / Google Drive failures
 
