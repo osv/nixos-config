@@ -77,6 +77,7 @@ in
         kopia = on;
         firefox = on;
         chromium = on; # Need for testing some frontend shit
+        anki = on;
         mpv = on;
         vlc = on;
         qimgv = on;

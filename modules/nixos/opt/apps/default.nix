@@ -18,6 +18,19 @@ stdModules { inherit config lib pkgs; } [
   ]
 
   [
+    "nerv.opt.apps.anki"
+    "Anki (spaced repetition flashcards)"
+    (with pkgs; [ anki ])
+    {
+      state.homeDirectories = [
+        ".local/share/Anki2"
+        ".config/anki"
+      ];
+    }
+    { }
+  ]
+
+  [
     "nerv.opt.apps.blender"
     "Blender"
     (with pkgs; [ blender ])
