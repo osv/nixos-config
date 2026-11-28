@@ -53,7 +53,7 @@ let
     # z.ai API configuration
     export ANTHROPIC_DEFAULT_OPUS_MODEL="glm-5.3[1m]"
     export ANTHROPIC_DEFAULT_SONNET_MODEL="glm-4.7"
-    export ANTHROPIC_DEFAULT_HAIKU_MODEL="GLM-4.7"
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="GLM-5.3-Flash"
     ANTHROPIC_AUTH_TOKEN="$(pass show z.ai-crush-key)"
     export ANTHROPIC_AUTH_TOKEN
     export ANTHROPIC_BASE_URL="https://api.z.ai/api/anthropic"
