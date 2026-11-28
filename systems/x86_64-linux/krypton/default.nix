@@ -38,6 +38,7 @@ in {
     };
 
     opt.hardware.autorandr = on;
+    opt.gaming.geforce-now = on;
 
     archetypes = { workstation = on; gaming=off; };
     # Temp

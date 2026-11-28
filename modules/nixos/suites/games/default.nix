@@ -22,6 +22,7 @@ in
         bottles = on;
       };
       opt.gaming = {
+        geforce-now.enable = mkDefault false;
         steam = on;
         optimization = on;
       };

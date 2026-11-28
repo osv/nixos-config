@@ -120,6 +120,7 @@
 
 | Option | Description |
 |--------|-------------|
+| `nerv.opt.gaming.geforce-now` | NVIDIA GeForce NOW cloud gaming client via Flatpak |
 | `nerv.opt.gaming.optimization` | Gaming performance optimizations |
 | `nerv.opt.gaming.steam` | Steam gaming platform |
 
