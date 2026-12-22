@@ -225,20 +225,26 @@ in {
       nerv.opt.persist.state.homeDirectories =
         [ ".config/rtk" ".local/share/rtk" ];
 
-      # `rtk init` is idempotent: it only adds what is missing and keeps
-      # the rest of settings.json, CLAUDE.md and AGENTS.md untouched.
-      # Failures must not abort the home-manager activation.
+      # Home-manager activation runs on every boot and switch, so call
+      # `rtk init` only when its setup is missing (~/.claude and ~/.codex
+      # are persisted). Failures must not abort the activation.
       nerv.home.activation.rtkSetup = ''
         ${optionalString cfg.claude.enable ''
           # Claude Code: PreToolUse hook rewrites Bash commands to `rtk <cmd>`
-          mkdir -p $HOME/.claude
-          ${pkgs.rtk}/bin/rtk init -g --auto-patch </dev/null >/dev/null \
-            || ${homeEcho "RTK" "Failed to configure Claude Code"}
+          if ! ${pkgs.gnugrep}/bin/grep -qs "rtk hook claude" $HOME/.claude/settings.json; then
+            ${homeEcho "RTK" "Configuring Claude Code..."}
+            mkdir -p $HOME/.claude
+            ${pkgs.rtk}/bin/rtk init -g --auto-patch </dev/null >/dev/null \
+              || ${homeEcho "RTK" "Failed to configure Claude Code"}
+          fi
         ''}
         # Codex: instructions in AGENTS.md, rtk has no command hook for it
-        mkdir -p $HOME/.codex
-        ${pkgs.rtk}/bin/rtk init -g --codex </dev/null >/dev/null \
-          || ${homeEcho "RTK" "Failed to configure Codex"}
+        if ! ${pkgs.gnugrep}/bin/grep -qs "RTK.md" $HOME/.codex/AGENTS.md; then
+          ${homeEcho "RTK" "Configuring Codex..."}
+          mkdir -p $HOME/.codex
+          ${pkgs.rtk}/bin/rtk init -g --codex </dev/null >/dev/null \
+            || ${homeEcho "RTK" "Failed to configure Codex"}
+        fi
       '';
     })
   ];
