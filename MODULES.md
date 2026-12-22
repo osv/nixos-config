@@ -5,7 +5,7 @@
 | Option | Description |
 |--------|-------------|
 | `nerv.opt.apps._1password` | 1Password password manager |
-| `nerv.opt.apps.ai` | AI tools (whisper, claude-desktop, code-cursor, claude-code) |
+| `nerv.opt.apps.ai` | AI tools (whisper, claude-desktop, code-cursor, claude-code, rtk - LLM token-saving CLI proxy) |
 | `nerv.opt.apps.ardour` | Digital audio workstation |
 | `nerv.opt.apps.anki` | Spaced repetition flashcards |
 | `nerv.opt.apps.blender` | 3D creation suite |

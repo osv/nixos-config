@@ -21,6 +21,7 @@ final: prev: {
     nerd-fonts
     kopia-ui
     go-grip
+    rtk
     ;
 
   tmuxPlugins = prev.tmuxPlugins // {

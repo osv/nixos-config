@@ -115,6 +115,8 @@ in {
       enable = mkBoolOpt true "Claude CLI (claude-code).";
       cleanup-days = mkOpt int 120 "Number of days to keep Claude Code conversation history.";
     };
+    rtk = mkBoolOpt true
+      "RTK (CLI proxy that compacts command output to save LLM tokens) for Claude Code and Codex.";
   };
 
   config = mkMerge [
@@ -214,6 +216,29 @@ in {
             ${homeEcho "Claude" "Settings updated successfully"}
           fi
         fi
+      '';
+    })
+    (mkIf (cfg.enable && cfg.rtk) {
+      environment.systemPackages = [ pkgs.rtk ];
+
+      # Token savings history (`rtk gain`) and user filters
+      nerv.opt.persist.state.homeDirectories =
+        [ ".config/rtk" ".local/share/rtk" ];
+
+      # `rtk init` is idempotent: it only adds what is missing and keeps
+      # the rest of settings.json, CLAUDE.md and AGENTS.md untouched.
+      # Failures must not abort the home-manager activation.
+      nerv.home.activation.rtkSetup = ''
+        ${optionalString cfg.claude.enable ''
+          # Claude Code: PreToolUse hook rewrites Bash commands to `rtk <cmd>`
+          mkdir -p $HOME/.claude
+          ${pkgs.rtk}/bin/rtk init -g --auto-patch </dev/null >/dev/null \
+            || ${homeEcho "RTK" "Failed to configure Claude Code"}
+        ''}
+        # Codex: instructions in AGENTS.md, rtk has no command hook for it
+        mkdir -p $HOME/.codex
+        ${pkgs.rtk}/bin/rtk init -g --codex </dev/null >/dev/null \
+          || ${homeEcho "RTK" "Failed to configure Codex"}
       '';
     })
   ];
