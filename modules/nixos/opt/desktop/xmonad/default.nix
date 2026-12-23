@@ -37,6 +37,7 @@ in
           electron-support = on;
 
           boomer = on;
+          clipboard-sync = on;
         };
       };
 

@@ -85,6 +85,7 @@
 | Option | Description |
 |--------|-------------|
 | `nerv.opt.desktop.addons.boomer` | Screen zoom tool |
+| `nerv.opt.desktop.addons.clipboard-sync` | Sync X11 mouse selection (PRIMARY) with CLIPBOARD via autocutsel |
 | `nerv.opt.desktop.addons.electron-support` | Electron app wayland/scaling fixes |
 | `nerv.opt.desktop.addons.file` | File manager integration |
 | `nerv.opt.desktop.addons.firefox-nordic-theme` | Nordic theme for Firefox |
